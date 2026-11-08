@@ -447,8 +447,8 @@ const handlePdfDownload = () => {
         }
     };
 
-    const sendmsg = async (invoiceNo,amount,date,dt,mobile) => {
-  console.log("Sending WhatsApp message with data:", data);
+    const sendmsg = async (invoiceNo,amount,date,dt,mobile,name) => {
+//   console.log("Sending WhatsApp message with data:", data);
   try {
     const PHONE_NUMBER_ID = "1392613863933350";
     const ACCESS_TOKEN = "EACH6PXeLx50BS6iTmAByAVJYsYAsdBJ4wWvemuVxEZBq3YJ2XsWAiROaIb9SOyUJEBwutJNlRq4U2HWZCRQjU0YtfIGQjZBETfOEWaokipFQGWBDJj6vT8a9cyZA639Bl0Xtf8KN7nRt3EdY7rxqZC1zMZC5doVmbqIN4NjCCf1drKAvo4wJMWzPzNPZBqNBkUH3QZDZD";
@@ -484,6 +484,10 @@ const handlePdfDownload = () => {
               {
                 type: "text",
                 text: parseFloat(dt)>0?dt:parseFloat(dt)*-1 || "Debit"
+              },
+              {
+                type: "text",
+                text:  name || "Customer"
               }
             ]
           }
@@ -555,7 +559,7 @@ const handlePdfDownload = () => {
             await set(ledgerRef, ledgerData);
             const updatedBalance = currentBalance - paymentAmount;
             await update(ref(database, `vendor/${customerId}`), { balance: updatedBalance });
-            sendmsg(paymentAmount,new Date().toLocaleDateString("en-GB"),"Debit",updatedBalance,customerData.contact)
+            sendmsg(paymentAmount,new Date().toLocaleDateString("en-GB"),"Debit",updatedBalance,customerData.contact,customerData?.shop || "Customer")
             // await sendInvoice(); 
             Swal.fire({
                 title: "Successful!",

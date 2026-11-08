@@ -124,7 +124,7 @@ const BillingPopup = ({data,onClose}) => {
   };
 }, [items, gstmode, supplyType]);
 
-const sendmsg = async (invoiceNo,amount,date,dt,total,mobile) => {
+const sendmsg = async (invoiceNo,amount,date,dt,total,mobile,name) => {
   console.log("Sending WhatsApp message with data:", data);
   try {
     const PHONE_NUMBER_ID = "1392613863933350";
@@ -165,6 +165,10 @@ const sendmsg = async (invoiceNo,amount,date,dt,total,mobile) => {
               {
                 type: "text",
                 text: parseFloat(total)>0?total:parseFloat(total)*-1 || "0.00"
+              },
+              {
+                type: "text",
+                text: name || "Customer"
               }
             ]
           }
@@ -264,7 +268,7 @@ const sendmsg = async (invoiceNo,amount,date,dt,total,mobile) => {
         }
     const res=await postdata(invoicedata)
     console.log("Response from bill generation:", res);
-    sendmsg(res.invoice_no,res.data.grandTotal,res.data.date,"Debit",res.data.current_total,res.data.customer.mobile) 
+    sendmsg(res.invoice_no,res.data.grandTotal,res.data.date,"Debit",res.data.current_total,res.data.customer.mobile,res.data.customer.name) 
     if (!res) return (
      Swal.fire({
       title: "Error!",
