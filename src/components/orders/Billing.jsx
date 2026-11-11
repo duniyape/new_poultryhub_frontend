@@ -14,6 +14,16 @@ const BillingPopup = ({data,onClose}) => {
         console.log("Generating bill with items:", finalItems, "and Invoice No:", invoiceNo);
     }
 
+
+    const [billDate, setBillDate] = useState(() => {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0")
+  ].join("-");
+});
+
   // Aggregate items when orders change
   useEffect(() => {
     if (orders.length > 0) {
@@ -244,7 +254,7 @@ const sendmsg = async (invoiceNo,amount,date,dt,total,mobile,name) => {
        const invoicedata={
           vendor_id: user.vendor_id,
           invoiceid,
-          date: new Date().toLocaleDateString('en-GB'), // Consider making this dynamic if needed
+          date: billDate, // Consider making this dynamic if needed
           customer: {
             name: user.name,
             address: user.address,
@@ -345,6 +355,20 @@ const sendmsg = async (invoiceNo,amount,date,dt,total,mobile,name) => {
             </div>
           </div>
         )}
+
+        <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 flex items-center gap-3">
+  <label className="text-sm font-bold text-blue-700 whitespace-nowrap">
+    Bill Date:
+  </label>
+
+  <input
+    type="date"
+    value={billDate}
+    onChange={(e) => setBillDate(e.target.value)}
+    max="9999-12-31"
+    className="grow p-2 border border-blue-200 rounded bg-white outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+  />
+</div>
 
         {/* Items Table */}
         <div className="space-y-2">

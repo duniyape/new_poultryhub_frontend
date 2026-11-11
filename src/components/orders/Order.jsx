@@ -9,6 +9,11 @@ import useApi from '../../api/useApi';
 import { db } from '../../firebase/Database';
 import { ref, push, set } from "firebase/database";
 
+const isDualInput = (item) => (item?.inputType || "SINGLE").toUpperCase() === "DUAL";
+const isKgUnit = (unit) => (unit || "").trim().toLowerCase() === "kg";
+const shouldShowPieces = (item) => isDualInput(item) || !isKgUnit(item?.unit);
+const shouldShowKg = (item) => isDualInput(item) || isKgUnit(item?.unit);
+
 const Order = () => {
     const { entityName = "Rahul" } = useParams();
     const navigate = useNavigate();
@@ -24,6 +29,7 @@ const Order = () => {
     const [showCartMobile, setShowCartMobile] = useState(false);
     const [editingId, setEditingId] = useState(null); 
     const [summaryEditId, setSummaryEditId] = useState(null); 
+    const [saving, setSaving] = useState(false);
 
     // --- FETCH DATA ---
     useEffect(() => {
@@ -82,11 +88,13 @@ const Order = () => {
     };
 
     const handleSaveOrder = async () => {
+        if (saving) return;
         if (cart.length === 0) { 
             Swal.fire("Empty!", "Cannot save an empty order.", "warning"); 
             return; 
         }
 
+        setSaving(true);
         const newDocRef = push(ref(db, `orders`));
         try {
             await set(newDocRef, {
@@ -96,21 +104,24 @@ const Order = () => {
                 billed: false,
                 created_at: new Date().toISOString(),
             });
-            
-            Swal.fire({
+
+            setCart([]);
+            setShowCartMobile(false);
+
+            await Swal.fire({
                 title: "Success!",
                 text: "Order saved successfully.",
                 icon: "success",
                 timer: 1000,
                 showConfirmButton: false
-                });
+            });
 
-            setCart([]);
-            setShowCartMobile(false);
-            navigate('/order'); // Or wherever you'd like to redirect
+            navigate('/', { replace: true });
         } catch (error) {
             console.error("Firebase Error: ", error);
             Swal.fire("Error", "Failed to save order.", "error");
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -189,61 +200,38 @@ const Order = () => {
                                         </div>
 
                                         <div className="flex gap-2">
-                                        {/* SINGLE input */}
-                                        {item.inputType === "SINGLE" && (
+                                        {shouldShowPieces(item) && (
                                             <div className="flex-1">
-                                            <label className="text-[10px] text-gray-500 block uppercase">
-                                                {item.unit === "Kg" ? "Weight (Kg)" : "Pieces"}
-                                            </label>
-                                            <input
-                                                type="number"
-                                                value={item.unit === "Kg" ? item.quantity || '' : item.pieces || ''}
-                                                onChange={e =>
-                                                handleQtyChange(
-                                                    item.id,
-                                                    e.target.value,
-                                                    item.unit === "Kg" ? "quantity" : "pieces"
-                                                )
-                                                }
-                                                step={item.unit === "Kg" ? "0.01" : "1"}
-                                                className="w-full border border-gray-300 rounded p-1 text-right outline-none focus:ring-1 focus:ring-orange-500"
-                                            />
+                                                <label className="text-[10px] text-gray-500 block uppercase">
+                                                    Pieces
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    value={item.pieces || ''}
+                                                    onChange={e =>
+                                                        handleQtyChange(item.id, e.target.value, 'pieces')
+                                                    }
+                                                    step="1"
+                                                    className="w-full border border-gray-300 rounded p-1 text-right outline-none focus:ring-1 focus:ring-orange-500"
+                                                />
                                             </div>
                                         )}
 
-                                        {/* DUAL input */}
-                                        {item.inputType === "DUAL" && (
-                                            <>
+                                        {shouldShowKg(item) && (
                                             <div className="flex-1">
                                                 <label className="text-[10px] text-gray-500 block uppercase">
-                                                Pieces
+                                                    Weight (Kg)
                                                 </label>
                                                 <input
-                                                type="number"
-                                                value={item.pieces || ''}
-                                                onChange={e =>
-                                                    handleQtyChange(item.id, e.target.value, 'pieces')
-                                                }
-                                                step="1"
-                                                className="w-full border border-gray-300 rounded p-1 text-right outline-none focus:ring-1 focus:ring-orange-500"
+                                                    type="number"
+                                                    value={item.quantity || ''}
+                                                    onChange={e =>
+                                                        handleQtyChange(item.id, e.target.value, 'quantity')
+                                                    }
+                                                    step="0.01"
+                                                    className="w-full border border-gray-300 rounded p-1 text-right outline-none focus:ring-1 focus:ring-orange-500"
                                                 />
                                             </div>
-
-                                            <div className="flex-1">
-                                                <label className="text-[10px] text-gray-500 block uppercase">
-                                                Weight (Kg)
-                                                </label>
-                                                <input
-                                                type="number"
-                                                value={item.quantity || ''}
-                                                onChange={e =>
-                                                    handleQtyChange(item.id, e.target.value, 'quantity')
-                                                }
-                                                step="0.01"
-                                                className="w-full border border-gray-300 rounded p-1 text-right outline-none focus:ring-1 focus:ring-orange-500"
-                                                />
-                                            </div>
-                                            </>
                                         )}
                                         </div>
                                     </div>
@@ -251,7 +239,9 @@ const Order = () => {
                             )}
                         </div>
                         {cart.length > 0 && (
-                            <button onClick={handleSaveOrder} className="w-full mt-4 bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">Save Order</button>
+                            <button onClick={handleSaveOrder} disabled={saving} className="w-full mt-4 bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700 disabled:opacity-60">
+                                {saving ? "Saving..." : "Save Order"}
+                            </button>
                         )}
                     </div>
                 </div>
@@ -299,6 +289,9 @@ const Order = () => {
                                             // fallback to item config if cartItem not created yet
                                             const inputType = cartItem?.inputType || item.inputType;
                                             const unit = cartItem?.unit || item.unit;
+                                            const itemConfig = { inputType, unit };
+                                            const showPieces = shouldShowPieces(itemConfig);
+                                            const showKg = shouldShowKg(itemConfig);
 
                                             return (
                                                 <tr
@@ -309,7 +302,7 @@ const Order = () => {
                                                 <td className="p-4 align-middle">
                                                     <div className="font-bold text-slate-800 text-sm">{item.name}</div>
                                                     <div className="text-[11px] text-slate-400">
-                                                    {item.sub_category_name} ({unit})
+                                                    {item.sub_category_name} ({unit || 'Pcs'})
                                                     </div>
                                                 </td>
 
@@ -319,7 +312,7 @@ const Order = () => {
                                                     <div className="flex gap-2 justify-end items-center">
 
                                                         {/* Pieces input */}
-                                                        {(inputType === "DUAL" || unit === "Piece") && (
+                                                        {showPieces && (
                                                         <input
                                                             type="number"
                                                             step="1"
@@ -333,7 +326,7 @@ const Order = () => {
                                                         )}
 
                                                         {/* KG input */}
-                                                        {(inputType === "DUAL" || unit === "Kg") && (
+                                                        {showKg && (
                                                         <input
                                                             type="number"
                                                             step="0.01"
@@ -363,12 +356,10 @@ const Order = () => {
                                                         } border-2 px-3 py-2.5 rounded-xl text-[10px] font-black uppercase whitespace-nowrap`}
                                                     >
                                                         {cartItem ? (
-                                                        <>
-                                                            {(inputType === "DUAL" || unit === "Piece") &&
-                                                            `${cartItem.pieces || 0} Pcs`}
-                                                            {(inputType === "DUAL" || unit === "Kg") &&
-                                                            `  ${cartItem.quantity || 0} Kg`}
-                                                        </>
+                                                        <span className="flex items-center gap-1.5">
+                                                            {showPieces && <span>{cartItem.pieces || 0} Pcs</span>}
+                                                            {showKg && <span>{cartItem.quantity || 0} Kg</span>}
+                                                        </span>
                                                         ) : (
                                                         '+ Add'
                                                         )}
@@ -408,7 +399,7 @@ const Order = () => {
                                         {/* Quantity summary */}
                                         <div className="flex-1 flex justify-center gap-4">
                                             {/* Pieces */}
-                                            {(item.inputType === "DUAL" || item.unit === "Piece") && (
+                                            {shouldShowPieces(item) && (
                                             <div className="text-center">
                                                 <div className="text-xs font-black">{item.pieces || 0}</div>
                                                 <div className="text-[8px] text-slate-400 font-bold uppercase">
@@ -418,7 +409,7 @@ const Order = () => {
                                             )}
 
                                             {/* KG */}
-                                            {(item.inputType === "DUAL" || item.unit === "Kg") && (
+                                            {shouldShowKg(item) && (
                                             <div className="text-center">
                                                 <div className="text-xs font-black">{item.quantity || 0}</div>
                                                 <div className="text-[8px] text-slate-400 font-bold uppercase">
@@ -450,17 +441,18 @@ const Order = () => {
                                         {/* Edit panel */}
                                         {summaryEditId === item.id && (
                                         <div className="mt-3 p-2 bg-blue-50/50 rounded-xl border border-blue-100">
-                                            <div className="grid grid-cols-7 gap-2 items-end">
+                                            <div className="flex gap-2 items-end">
 
                                             {/* Pieces input */}
-                                            {(item.inputType === "DUAL" || item.unit === "Piece") && (
-                                                <div className="col-span-3">
+                                            {shouldShowPieces(item) && (
+                                                <div className="flex-1">
                                                 <label className="text-[8px] font-black text-blue-400 uppercase mb-1 block ml-1">
                                                     Pieces
                                                 </label>
                                                 <input
                                                     type="number"
                                                     step="1"
+                                                    placeholder="Pcs"
                                                     className="w-full border border-blue-200 p-2 rounded-lg text-xs font-bold text-center bg-white"
                                                     value={item.pieces || ''}
                                                     onChange={e =>
@@ -471,14 +463,15 @@ const Order = () => {
                                             )}
 
                                             {/* KG input */}
-                                            {(item.inputType === "DUAL" || item.unit === "Kg") && (
-                                                <div className="col-span-3">
+                                            {shouldShowKg(item) && (
+                                                <div className="flex-1">
                                                 <label className="text-[8px] font-black text-blue-400 uppercase mb-1 block ml-1">
                                                     Weight (KG)
                                                 </label>
                                                 <input
                                                     type="number"
                                                     step="0.01"
+                                                    placeholder="KG"
                                                     className="w-full border border-blue-200 p-2 rounded-lg text-xs font-bold text-center bg-white"
                                                     value={item.quantity || ''}
                                                     onChange={e =>
@@ -489,10 +482,10 @@ const Order = () => {
                                             )}
 
                                             {/* Save */}
-                                            <div className="col-span-1">
+                                            <div>
                                                 <button
                                                 onClick={() => setSummaryEditId(null)}
-                                                className="w-full bg-blue-600 text-white h-[34px] flex items-center justify-center rounded-lg"
+                                                className="bg-blue-600 text-white h-[34px] px-3 flex items-center justify-center rounded-lg"
                                                 >
                                                 <Check size={16} />
                                                 </button>
@@ -505,8 +498,8 @@ const Order = () => {
 
                             </div>
                             <div className="p-6 bg-slate-50 border-t flex justify-center">
-                                <button onClick={handleSaveOrder} className="bg-green-600 text-white py-4 px-12 rounded-full font-black text-xs shadow-xl flex items-center gap-2 uppercase tracking-widest">
-                                    <Send size={16} /> Save Final Order
+                                <button onClick={handleSaveOrder} disabled={saving} className="bg-green-600 text-white py-4 px-12 rounded-full font-black text-xs shadow-xl flex items-center gap-2 uppercase tracking-widest disabled:opacity-60">
+                                    <Send size={16} /> {saving ? "Saving..." : "Save Final Order"}
                                 </button>
                             </div>
                         </div>

@@ -16,6 +16,7 @@ import Users from './components/users/Users.jsx'
 import Personal_ledger from './components/ledgers/Personal_ledger.jsx'
 import Download from './components/Invoice/Download.jsx'
 import VendorCustomerForm from './components/users/AddUsers.jsx'
+import EditUser from './components/users/EditUser.jsx'
 import New_order from './components/orders/New_order.jsx'
 import Order from './components/orders/Order.jsx'
 import Bills from './pages/Bills.jsx' 
@@ -52,6 +53,10 @@ const Application=()=>{
             <Route path="/personal_ledger" element={<Personal_ledger />} />
             <Route path="/users/:id" element={<Users />} />
             <Route path="/add_user" element={<VendorCustomerForm />} />
+            <Route path="/edit/:id" element={<EditUser />} />
+            <Route path="/edit" element={<EditUser />} />
+            <Route path="/edit_user/:id" element={<EditUser />} />
+            <Route path="/edit_user" element={<EditUser />} />
             <Route path="/journal_voucher" element={<JournalVoucher />} />
             <Route path="/order/p/:id" element={<New_order />} />
             <Route path="/order" element={<New_order />} />

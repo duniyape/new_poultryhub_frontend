@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import useApi from '../../api/useApi';
-import { ArrowLeft, Search, Filter } from 'lucide-react';
+import { ArrowLeft, Search, Filter, Edit } from 'lucide-react';
 
 const Users = () => {
   const { id } = useParams();
@@ -131,12 +131,13 @@ const Users = () => {
                 {headers.map((h, i) => (
                   <th key={i} className="px-6 py-4">{h.label}</th>
                 ))}
+                <th className="px-6 py-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={headers.length + 1} className="px-6 py-12 text-center text-gray-400">
+                  <td colSpan={headers.length + 2} className="px-6 py-12 text-center text-gray-400">
                     <div className="flex flex-col items-center gap-2">
                       <div className="w-6 h-6 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                       <span>Loading NPH records...</span>
@@ -160,11 +161,25 @@ const Users = () => {
                         )}
                       </td>
                     ))}
+                    <td className="px-6 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/edit/${vendor.vendor_id}`);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md border border-indigo-200 transition"
+                        title="Edit Vendor / Customer"
+                      >
+                        <Edit size={12} />
+                        Edit
+                      </button>
+                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={headers.length + 1} className="px-6 py-12 text-center text-gray-400 font-medium">
+                  <td colSpan={headers.length + 2} className="px-6 py-12 text-center text-gray-400 font-medium">
                     No users found matching "{searchTerm}"
                   </td>
                 </tr>

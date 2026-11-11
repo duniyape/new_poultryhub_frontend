@@ -4,7 +4,7 @@ import { db } from '../../firebase/Database';
 import { useUser } from '../../context/UserContext';
 import Swal from 'sweetalert2';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { User } from 'lucide-react';
+import { User, Edit } from 'lucide-react';
 import Customer_payment from './Customer_payment';
 import useApi from '../../api/useApi';
 
@@ -120,13 +120,26 @@ const CustomerDetails = ({ customerId, data, role,user ,reload }) => {
     
     return (
         <div className="p-4 sm:p-5 bg-gray-800 rounded-lg shadow-xl border border-gray-700">
-            <h3 
-                // Navigation/Edit is responsive based on role and screen click
-                onClick={() => role === "admin" ? navigate(`/edit/${customerId}`) : undefined} 
-                className={`text-xl font-bold text-teal-400 border-b border-gray-700 pb-2 mb-4 ${role === "admin" ? 'cursor-pointer hover:text-teal-300 transition' : ''}`}
-            >
-                {data.shop || 'Customer Information'}
-            </h3>
+            <div className="flex items-center justify-between border-b border-gray-700 pb-2 mb-4">
+                <h3 
+                    // Navigation/Edit is responsive based on role and screen click
+                    onClick={() => role === "admin" ? navigate(`/edit/${customerId}`) : undefined} 
+                    className={`text-xl font-bold text-teal-400 ${role === "admin" ? 'cursor-pointer hover:text-teal-300 transition' : ''}`}
+                >
+                    {data.shop || 'Customer Information'}
+                </h3>
+                {role === "admin" && (
+                    <button
+                        type="button"
+                        onClick={() => navigate(`/edit/${customerId}`)}
+                        className="flex items-center gap-1.5 px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-md shadow transition cursor-pointer"
+                        title="Edit Customer / Vendor"
+                    >
+                        <Edit size={13} />
+                        <span>Edit</span>
+                    </button>
+                )}
+            </div>
 
             {/* General Information Grid */}
             <dl className="grid grid-cols-2 md:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-2 mb-4 sm:mb-6 border-b border-gray-700 pb-4">
