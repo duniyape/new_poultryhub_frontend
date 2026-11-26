@@ -18,6 +18,12 @@ const Products = () => {
 
     const {getData}=useApi()
 
+    const formatStock = (val) => {
+      if (val === null || val === undefined || isNaN(val)) return 0;
+      const num = Number(val);
+      return Number(num.toFixed(2));
+    };
+
     useEffect(() => {
       (async()=>{
         const res2= await getData('/get_all_product')
@@ -27,8 +33,8 @@ const Products = () => {
     }, [])
 
   const filteredList = list.filter(item => 
-    item.name.toLowerCase().includes(search.toLowerCase())||
-    item.category.toLowerCase().includes(search.toLowerCase())
+    (item.name || '').toLowerCase().includes(search.toLowerCase())||
+    (item.category || '').toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -89,11 +95,13 @@ const Products = () => {
               <tbody className="divide-y divide-gray-100">
                 {filteredList.length > 0 ? (
                   filteredList.map((item, index) => {
-                    const totalStock = item.unit === "Kg" || item.unit === "Ltr" ? (item.current_stock || 0) : (item.current_pieces || 0);
+                    const rawStock = item.unit === "Kg" || item.unit === "Ltr" ? (item.current_stock || 0) : (item.current_pieces || 0);
+                    const totalStock = formatStock(rawStock);
                     const pkg = item.pkg || 1;
                     const fullUnits = Math.floor(totalStock / pkg);
-                    const loose = totalStock % pkg;
+                    const loose = formatStock(totalStock % pkg);
                     const subUnit = item.unit === "Kg" ? "Pcs" : "Kg";
+                    const secondaryVal = formatStock(item.unit === "Kg" ? item.current_pieces : item.current_stock);
 
                     return (
                       <tr key={item.id} className="hover:bg-[#249CA2]/5 transition-colors group">
@@ -124,7 +132,7 @@ const Products = () => {
                               {loose} <span className="text-[10px] text-[#249CA2] uppercase">{item.unit}</span>
                             </div>
                             <div className="text-[10px] text-gray-400 leading-none">
-                              / {item.unit === "Kg" ? item.current_pieces : item.current_stock} {subUnit}
+                              / {secondaryVal} {subUnit}
                             </div>
                           </div>
                         </td>

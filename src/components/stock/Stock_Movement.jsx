@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import useApi from '../../api/useApi'
-import { 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  Package, 
-  TrendingUp, 
-  ShoppingCart, 
+import {
+  ArrowUpRight,
+  ArrowDownLeft,
+  Package,
+  TrendingUp,
+  ShoppingCart,
   Calendar,
   Filter,
   Layers
@@ -14,38 +14,38 @@ import {
 
 
 const Stock_Movement = () => {
-    const {id}=useParams()
-    const {getData}=useApi()
-    const [data, setTransactions] = useState({})
-    // Initialize with null or empty to simulate pending API state
-    const [loading, setLoading] = useState(true);
-    const [filterDate, setFilterDate] = useState({ from: '', to: '' });
+  const { id } = useParams()
+  const { getData } = useApi()
+  const [data, setTransactions] = useState({})
+  // Initialize with null or empty to simulate pending API state
+  const [loading, setLoading] = useState(true);
+  const [filterDate, setFilterDate] = useState({ from: '', to: '' });
 
-   const fetchdata = async () => {
+  const fetchdata = async () => {
     try {
-        const { from, to } = filterDate || {}
-        const fromDate = from
+      const { from, to } = filterDate || {}
+      const fromDate = from
         ? new Date(from)
         : new Date(new Date().setDate(new Date().getDate() - 7))
-        const toDate = to ? new Date(to) : new Date()
-        const res = await getData(
+      const toDate = to ? new Date(to) : new Date()
+      const res = await getData(
         `/stock-summary/${id}?from_date=${fromDate.toISOString()}&to_date=${toDate.toISOString()}`
-        )
-        console.log(res)
-        setTransactions(res)
+      )
+      console.log(res)
+      setTransactions(res)
     } catch (error) {
-        console.error("Stock summary fetch error:", error)
+      console.error("Stock summary fetch error:", error)
     }
-    }
+  }
 
-    
-    useEffect(() => {
-        fetchdata()
-    }, [id])
-    useEffect(() => {
-        if(!filterDate.from || !filterDate.to) return;
-        fetchdata()
-    }, [filterDate])
+
+  useEffect(() => {
+    fetchdata()
+  }, [id])
+  useEffect(() => {
+    if (!filterDate.from || !filterDate.to) return;
+    fetchdata()
+  }, [filterDate])
 
 
   const formatCurrency = (amount) => {
@@ -75,20 +75,20 @@ const Stock_Movement = () => {
 
 
   return (<>
-  <Link to={-1}><div style={{
-            background:'#249CA2',
-            height:50,
-            width:'100vw',
-            display:'flex',
-            alignItems:'center',
-            color:'white',
-            gap:10,
-            }}> <i style={{paddingLeft:20}} class="fa-solid fa-arrow-left"></i>
-            <label style={{fontWeight:700,fontSize:12,color:'white'}}>Back</label>
-        </div>
-        </Link>
+    <Link to={-1}><div style={{
+      background: '#249CA2',
+      height: 50,
+      width: '100vw',
+      display: 'flex',
+      alignItems: 'center',
+      color: 'white',
+      gap: 10,
+    }}> <i style={{ paddingLeft: 20 }} class="fa-solid fa-arrow-left"></i>
+      <label style={{ fontWeight: 700, fontSize: 12, color: 'white' }}>Back</label>
+    </div>
+    </Link>
     <div className="min-h-screen bg-gray-100 p-2 md:p-4 font-sans text-sm">
-        
+
 
       <div className="max-w-7xl mx-auto space-y-3">
         {/* Compact Header */}
@@ -102,20 +102,20 @@ const Stock_Movement = () => {
               <p className="text-gray-500 text-[11px] mt-1 uppercase tracking-tighter font-mono">ID: {data?.product_id || 'N/A'}</p>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
-            <input 
+            <input
               type="date"
               className="border border-gray-300 rounded-sm px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 outline-none"
               value={filterDate.from}
-              onChange={(e) => setFilterDate(prev => ({...prev, from: e.target.value}))}
+              onChange={(e) => setFilterDate(prev => ({ ...prev, from: e.target.value }))}
             />
             <span className="text-gray-400 text-xs">to</span>
-            <input 
+            <input
               type="date"
               className="border border-gray-300 rounded-sm px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 outline-none"
               value={filterDate.to}
-              onChange={(e) => setFilterDate(prev => ({...prev, to: e.target.value}))}
+              onChange={(e) => setFilterDate(prev => ({ ...prev, to: e.target.value }))}
             />
             <button className="bg-gray-800 text-white px-3 py-1 rounded-sm text-xs font-medium hover:bg-black transition-colors flex items-center gap-1">
               <Filter size={12} />
@@ -125,29 +125,29 @@ const Stock_Movement = () => {
 
         {/* Small Summary Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <CompactStatCard 
-            label="Opening" 
-            val={data?.opening?.stock ?? 0} 
+          <CompactStatCard
+            label="Opening"
+            val={data?.opening?.stock ?? 0}
             sub={formatCurrency(data?.opening?.inventory_value)}
-            icon={<Package size={14}/>}
+            icon={<Package size={14} />}
           />
-          <CompactStatCard 
-            label="Purchased" 
-            val={data?.period?.purchased_qty ?? 0} 
+          <CompactStatCard
+            label="Purchased"
+            val={data?.period?.purchased_qty ?? 0}
             sub={formatCurrency(data?.period?.purchase_amount)}
-            icon={<ShoppingCart size={14}/>}
+            icon={<ShoppingCart size={14} />}
           />
-          <CompactStatCard 
-            label="Sold" 
-            val={data?.period?.sold_qty ?? 0} 
+          <CompactStatCard
+            label="Sold"
+            val={data?.period?.sold_qty ?? 0}
             sub={formatCurrency(data?.period?.sales_amount)}
-            icon={<TrendingUp size={14}/>}
+            icon={<TrendingUp size={14} />}
           />
-          <CompactStatCard 
-            label="Closing" 
-            val={data?.closing?.stock ?? 0} 
+          <CompactStatCard
+            label="Closing"
+            val={data?.closing?.stock ?? 0}
             sub={formatCurrency(data?.closing?.inventory_value)}
-            icon={<Package size={14}/>}
+            icon={<Package size={14} />}
             active
           />
         </div>
@@ -181,16 +181,17 @@ const Stock_Movement = () => {
                         {item.name}
                       </td>
                       <td className="px-3 py-2 border-r border-gray-50 text-center">
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase ${
-                          item.type === 'purchase' 
-                            ? 'bg-green-100 text-green-700' 
-                            : 'bg-blue-100 text-blue-700'
-                        }`}>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase ${item.type === 'purchase'
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-blue-100 text-blue-700'
+                          }`}>
                           {item.type}
                         </span>
                       </td>
                       <td className="px-3 py-2 border-r border-gray-50 text-right font-mono text-gray-900">
-                        {item.qty?.toFixed(2) || '0.00'}
+                        {item.qty === 0
+                          ? (item.pieces?.toFixed(2) ?? '0.00')
+                          : (item.qty?.toFixed(2) ?? '0.00')}
                       </td>
                       <td className="px-3 py-2 border-r border-gray-50 text-right text-gray-500 text-xs">
                         {item.avg_cost?.toFixed(2) || '0.00'}
@@ -215,7 +216,7 @@ const Stock_Movement = () => {
               </tbody>
             </table>
           </div>
-          
+
           {/* Dense Footer */}
           <div className="bg-gray-50 p-2 px-3 border-t border-gray-200 flex flex-wrap gap-x-6 gap-y-1">
             <FooterItem label="COGS" val={formatCurrency(data?.period?.cogs_expense)} />
@@ -231,9 +232,8 @@ const Stock_Movement = () => {
 };
 
 const CompactStatCard = ({ label, val, sub, icon, active }) => (
-  <div className={`p-2.5 rounded-sm border flex items-center gap-3 transition-all ${
-    active ? 'bg-white border-blue-500 ring-1 ring-blue-500' : 'bg-white border-gray-200'
-  }`}>
+  <div className={`p-2.5 rounded-sm border flex items-center gap-3 transition-all ${active ? 'bg-white border-blue-500 ring-1 ring-blue-500' : 'bg-white border-gray-200'
+    }`}>
     <div className={`p-1.5 rounded-sm ${active ? 'bg-blue-50 text-blue-600' : 'bg-gray-50 text-gray-400'}`}>
       {icon}
     </div>
@@ -255,6 +255,5 @@ const FooterItem = ({ label, val }) => (
 );
 
 
-export default Stock_Movement   
+export default Stock_Movement
 
-  

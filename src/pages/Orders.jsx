@@ -258,7 +258,9 @@ const Fetchdata = async (e) => {
                                     {item.pkg} {item.unit}
                                   </td> */}
                                   <td className="px-3 py-2 text-right">
-                                    <span className="text-sm font-black text-[#249CA2]">{item.quantity}</span>
+                                    <span className="text-sm font-black text-[#249CA2]">
+                                      {item.unit === "Kg" ? item.quantity : (Number(item.pieces) > 0 ? item.pieces : item.quantity)}
+                                    </span>
                                     <span className="ml-1 text-[9px] font-bold text-gray-400 uppercase">{item.unit}</span>
                                   </td>
                                 </tr>

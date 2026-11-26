@@ -228,7 +228,16 @@ const CustomerProfilePage = ({ user: propUser, name: propName, role: propRole })
     const name = propName || authUser?.name || "Admin";
     const role = propRole || authUser?.role || "admin";
 
-    const [activeTab, setActiveTab] = useState('Details');
+    const [activeTab, setActiveTab] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const hash = window.location.hash?.toLowerCase();
+            const search = window.location.search?.toLowerCase();
+            if (hash === '#transaction' || hash === '#transactions' || search.includes('tab=transaction')) {
+                return 'Transaction';
+            }
+        }
+        return 'Details';
+    });
     const [customerData, setCustomerData] = useState(null);
     const [loading, setLoading] = useState(true);
     const { getData } = useApi();
