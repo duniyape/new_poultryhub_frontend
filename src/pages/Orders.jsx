@@ -16,11 +16,13 @@ import {
   Loader2,
   FileText,
   Search,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import useApi from '../api/useApi';
 import { useNavigate } from 'react-router-dom';
 import BillingPopup from '../components/orders/Billing';
+import Swal from 'sweetalert2';
 
 const App = () => {
   const [loading, setLoading] = useState(false);
@@ -30,7 +32,7 @@ const App = () => {
   const [filter, setFilter] = useState("Customer"); // Customer (Sale) | Vendor (Purchase)
   const [expandedVendor, setExpandedVendor] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const {getData,postData}=useApi();
+  const {getData,postData,deleteData}=useApi();
   const navigate = useNavigate();
 const Fetchdata = async (e) => {
     const res2= await getData(`/orders/unbilled/summary`)
@@ -57,6 +59,41 @@ const Fetchdata = async (e) => {
   const formatTime = (dateStr) => {
     const date = new Date(dateStr);
     return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  };
+
+  const handleDeleteOrder = (order) => {
+    const shortId = order.id ? `#${order.id.slice(-6).toUpperCase()}` : '';
+    Swal.fire({
+      title: 'Delete Unbilled Order?',
+      text: `Are you sure you want to delete order ${shortId} (${formatDate(order.created_at)} ${formatTime(order.created_at)})? This action cannot be undone.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, Delete it!',
+      cancelButtonText: 'Cancel'
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          await deleteData(`/orders/unbilled/${order.id}`);
+          Swal.fire({
+            title: 'Deleted!',
+            text: `Order ${shortId} has been deleted.`,
+            icon: 'success',
+            timer: 1200,
+            showConfirmButton: false
+          });
+          Fetchdata();
+        } catch (error) {
+          console.error('Failed to delete unbilled order:', error);
+          Swal.fire({
+            title: 'Error!',
+            text: error?.response?.data?.error || error?.response?.data?.message || 'Failed to delete order. Please try again.',
+            icon: 'error'
+          });
+        }
+      }
+    });
   };
 
   // Filter vendors based on search term
@@ -229,7 +266,18 @@ const Fetchdata = async (e) => {
                                 <span className="text-[11px] text-gray-500">{formatTime(order.created_at)}</span>
                               </div>
                             </div>
-                            <span className="text-[10px] font-mono font-bold text-gray-400">#{order.id.slice(-6).toUpperCase()}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-mono font-bold text-gray-400">#{order.id.slice(-6).toUpperCase()}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteOrder(order)}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-sm transition-colors cursor-pointer uppercase"
+                                title="Delete this unbilled order"
+                              >
+                                <Trash2 size={11} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
                           </div>
 
                           {/* Order Items Table */}

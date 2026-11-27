@@ -336,14 +336,6 @@ const Customer_payment = ({ data, customerId: propCustomerId, reload }) => {
                 const matchesFrom = !fromDate || itemDate >= fromDate;
                 const matchesTo = !toDate || itemDate <= toDate;
                 return matchesFrom && matchesTo;
-            })
-            .sort((a, b) => {
-                // Latest date first, then previous, then older (descending)
-                if (a.isBalance) return 1;
-                if (b.isBalance) return -1;
-                const timeA = new Date(a.date).getTime();
-                const timeB = new Date(b.date).getTime();
-                return timeB - timeA;
             });
     }, [transactions, fromDate, toDate]);
 
@@ -1000,7 +992,7 @@ const Customer_payment = ({ data, customerId: propCustomerId, reload }) => {
                                             ? "bg-teal-700 text-white border-teal-700 shadow-2xs"
                                             : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
                                             }`}
-                                        title="Show all transactions (Latest date first)"
+                                        title="Show all transactions"
                                     >
                                         All
                                     </button>
@@ -1040,9 +1032,7 @@ const Customer_payment = ({ data, customerId: propCustomerId, reload }) => {
                                     <span className="ml-1 text-gray-600">
                                         (From <span className="font-semibold text-teal-700">{fromDate ? moment(fromDate).format('DD/MM/YYYY') : 'Start'}</span> to <span className="font-semibold text-teal-700">{toDate ? moment(toDate).format('DD/MM/YYYY') : 'End'}</span>)
                                     </span>
-                                ) : (
-                                    <span className="ml-1 text-gray-400 font-medium">(Latest date first)</span>
-                                )}
+                                ) : null}
                             </span>
                             {(fromDate || toDate) && (
                                 <button

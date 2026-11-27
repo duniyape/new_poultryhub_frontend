@@ -77,7 +77,30 @@ const useApi = () => {
     }
   };
 
-  return { getData, postData, UpdateData };
+  const deleteData = async (endpoint, config = {}) => {
+    showLoader();
+    console.log(`DELETE ${API_BASE_URL}${endpoint}`);
+    try {
+      const response = await axios.delete(`${API_BASE_URL}${endpoint}`, {
+        headers: {
+          "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "true",
+          ...config.headers,
+        },
+        timeout: 10000,
+        ...config,
+      });
+      console.log(response.data);
+      return response.data;
+    } catch (err) {
+      console.error(err.response ? err.response.data : err.message);
+      throw err;
+    } finally {
+      hideLoader();
+    }
+  };
+
+  return { getData, postData, UpdateData, deleteData };
 };
 
 export default useApi;
