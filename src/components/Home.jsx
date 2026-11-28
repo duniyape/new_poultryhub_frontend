@@ -25,11 +25,14 @@ import {
   X,
   AlertCircle,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  ArrowLeftRight,
+  Landmark
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useApi from "../api/useApi";
 import BillingPopup from "./orders/Billing";
+import ContraVoucherModal from "./ledgers/ContraVoucherModal";
 
 const Home = ({user}) => {
   const [currentPage, setCurrentPage] = useState("home");
@@ -40,9 +43,30 @@ const Home = ({user}) => {
   const [orderSearchTerm, setOrderSearchTerm] = useState('');
   const [isBillingOpen, setIsBillingOpen] = useState(false);
   const [selectedBillingData, setSelectedBillingData] = useState({});
+  const [isContraOpen, setIsContraOpen] = useState(false);
+  const [a8Balance, setA8Balance] = useState(null);
+  const [loadingA8, setLoadingA8] = useState(false);
 
   const { getData } = useApi();
   const navigate = useNavigate();
+
+  const getTodayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const fetchA8Balance = async () => {
+    try {
+      setLoadingA8(true);
+      const today = getTodayISO();
+      const res = await getData(`/ledger/ledger-data/A8/${today}/${today}`);
+      setA8Balance(Number(res?.closing_balance ?? 0));
+    } catch (err) {
+      console.error("Failed to fetch A8 balance:", err);
+    } finally {
+      setLoadingA8(false);
+    }
+  };
 
   const fetchUnbilledOrders = async () => {
     try {
@@ -58,6 +82,7 @@ const Home = ({user}) => {
 
   useEffect(() => {
     fetchUnbilledOrders();
+    fetchA8Balance();
   }, []);
 
   const formatCurrency = (amount) => {
@@ -108,6 +133,7 @@ const Home = ({user}) => {
     { title: "VENDORS Payment", icon: <Users size={20} />, value: "users/Vendor" ,role:["admin"] },
     { title: "INVOICES", icon: <FileText size={20} />, value: "bills" ,role:["admin","executive"] },
     { title: "Accounting", icon: <BookOpen size={20} />, value: "accounting", role:["admin"] },
+    { title: "Contra Transfer", icon: <ArrowLeftRight size={20} />, action: "contra", role:["admin"] },
     { title: "Employee", icon: <BookOpen size={20} />, value: "employee", role:["admin"] },
     { title: "Salary", icon: <BookOpen size={20} />, value: "salary", role:["admin"] },
     { title: "Personal Ledger", icon: <BookOpen size={20} />, value: "employeeledger", role:["admin","executive"] }
@@ -126,7 +152,7 @@ const Home = ({user}) => {
             {options.filter(item => item.role.includes(user?.role)).map((item, index) => (
               <button
                 key={index}
-                onClick={() => navigate(item.value)}
+                onClick={() => item.action === "contra" ? setIsContraOpen(true) : navigate(item.value)}
                 className="group flex flex-col items-center justify-center p-4 bg-white rounded-2xl shadow-sm border border-transparent hover:border-orange-500 hover:shadow-md transition-all duration-200 active:scale-95"
               >
                 <div className="w-12 h-12 flex items-center justify-center rounded-full bg-orange-50 text-orange-700 group-hover:bg-orange-600 group-hover:text-white transition-colors duration-200 mb-3">
@@ -138,6 +164,54 @@ const Home = ({user}) => {
               </button>
             ))}
           </div>
+
+          {/* HDFC SmartHub Contra Settlement Quick Card */}
+          {user?.role === "admin" && (
+            <div className="mt-6 bg-gradient-to-r from-teal-700 via-[#249CA2] to-emerald-600 rounded-2xl shadow-md p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="bg-white/20 backdrop-blur-xs p-3 rounded-xl shrink-0 border border-white/20">
+                  <Landmark size={22} className="text-white" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-extrabold tracking-tight truncate">
+                      HDFC SmartHub Vyapar
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={fetchA8Balance}
+                      disabled={loadingA8}
+                      className="p-1.5 bg-white/15 hover:bg-white/25 text-white rounded-lg transition-colors cursor-pointer shrink-0"
+                      title="Refresh Balance"
+                    >
+                      <RefreshCw size={13} className={loadingA8 ? "animate-spin" : ""} />
+                    </button>
+                  </div>
+                  <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
+                    <span className="text-[11px] uppercase tracking-wider text-teal-100 font-semibold">
+                      Closing Balance:
+                    </span>
+                    <span className="text-lg sm:text-xl font-black text-white tracking-tight">
+                      {loadingA8 && a8Balance === null
+                        ? "Loading..."
+                        : `₹${Number(a8Balance || 0).toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsContraOpen(true)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-teal-900 hover:bg-teal-50 text-xs font-extrabold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer shrink-0"
+              >
+                <ArrowLeftRight size={15} className="text-[#249CA2]" />
+                <span>Transfer to HDFC Bank & Expense</span>
+              </button>
+            </div>
+          )}
 
           {/* Pending Orders Section on Dashboard (Ultra-Compact, Details Always Visible) */}
           <div className="mt-8 bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
@@ -344,6 +418,12 @@ const Home = ({user}) => {
             }} 
           />
         )}
+        <ContraVoucherModal
+          isOpen={isContraOpen}
+          onClose={() => setIsContraOpen(false)}
+          initialBalance={a8Balance}
+          onSuccess={fetchA8Balance}
+        />
         {renderContent()}
       </main>
     </div>
